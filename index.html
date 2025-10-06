@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Diwali Offer — Diya Sab Jaley</title>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root{
+      --bg:#071322;
+      --card:#0f1724;
+      --accent:#ffb300;
+      --muted:#9ca3af;
+      --glass: rgba(255,255,255,0.03);
+      --spark-size:10px;
+    }
+    *{box-sizing:border-box;font-family: 'Segoe UI', Roboto, Arial, sans-serif}
+    html,body{height:100%}
+    body{
+      margin:0;
+      min-height:100vh;
+      background:
+        radial-gradient(circle at 10% 20%, #091426 0%, var(--bg) 30%),
+        linear-gradient(180deg,#071026 0%, #02121a 100%);
+      color:#edf2f7;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:900px;
+      border-radius:16px;
+      padding:24px;
+      position:relative;
+      overflow:hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+      box-shadow: 0 10px 40px rgba(2,6,23,0.7);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    header{ display:flex; gap:14px; align-items:center; margin-bottom:16px }
+    .logo{ height:72px; width:72px; border-radius:14px; background: linear-gradient(135deg, #ffd166, #ff6a00); display:flex; align-items:center; justify-content:center; font-weight:800; color:#3a1200; font-size:22px }
+    h1{ margin:0; font-size:22px }
+    p.lead{ margin:0; color:var(--muted); font-size:13px }
+
+    .card{ background:var(--card); padding:16px; border-radius:12px; border:1px solid rgba(255,255,255,0.03); margin-bottom:12px }
+    label{ display:block; font-size:13px; color:var(--muted); margin-bottom:8px }
+    input[type="tel"]{ width:100%; padding:12px 14px; border-radius:10px; border:none; outline:none; background:var(--glass); color:inherit; font-size:16px }
+
+    .btn{ display:inline-block; padding:10px 16px; border-radius:10px; cursor:pointer; background: linear-gradient(90deg,var(--accent),#ff6a00); color:#2b0f00; font-weight:800; border:none; box-shadow: 0 10px 30px rgba(255,106,0,0.12) }
+    .btn.secondary{ background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted); font-weight:700 }
+
+    .tasks { display:grid; gap:12px; grid-template-columns: 1fr; margin-top:10px }
+    .task-row { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.12)); border:1px solid rgba(255,255,255,0.02) }
+    .badge{ background:rgba(255,255,255,0.03); padding:6px 8px; border-radius:8px; font-weight:800; color:var(--accent) }
+
+    #adWrap{ position:relative; min-height:110px; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.08)); border-radius:10px; overflow:hidden }
+    /* overlay button which user must click to "open" ad (counts click) */
+    .adOverlay{
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background: linear-gradient(180deg, rgba(3,6,12,0.45), rgba(3,6,12,0.2)); backdrop-filter: blur(2px);
+      z-index:30; cursor:pointer; transition:opacity .25s ease;
+    }
+    .adOverlay.hidden{ display:none }
+    .adOverlay .openBtn{ padding:12px 18px; border-radius:10px; background:linear-gradient(90deg,#ffb300,#ff6a00); color:#3a1200; font-weight:800; border:none; box-shadow: 0 10px 30px rgba(255,106,0,0.12) }
+
+    /* sparkle/diyas */
+    .diya { position:absolute; right:-40px; top:-40px; opacity:0.12; transform: rotate(-12deg); font-size:220px; pointer-events:none; user-select:none }
+    .sparks { position:absolute; left:18px; bottom:18px; width:160px; height:160px; pointer-events:none }
+    .spark{
+      position:absolute; width:var(--spark-size); height:var(--spark-size); border-radius:50%;
+      background:var(--accent); box-shadow: 0 0 16px 8px rgba(255,179,0,0.14);
+      animation: rise 3s linear infinite;
+      opacity:0.95;
+    }
+    @keyframes rise {
+      0%{ transform: translateY(0) scale(0.9); opacity:0.9 }
+      50%{ transform: translateY(-16px) scale(1.05); opacity:1 }
+      100%{ transform: translateY(0) scale(0.9); opacity:0.9 }
+    }
+
+    .success{ background: linear-gradient(90deg,#10b981,#059669); color:#052014; padding:10px 12px; border-radius:8px; font-weight:800 }
+
+    .small { font-size:13px; color:var(--muted) }
+
+    /* responsive */
+    @media(max-width:520px){
+      .logo{ height:56px; width:56px; font-size:18px }
+      .diya{ font-size:140px; right:-20px; top:-20px; opacity:0.08 }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <div class="diya">🪔🪔</div>
+    <div class="sparks" id="sparks"></div>
+
+    <header>
+      <div class="logo">Diya</div>
+      <div>
+        <h1>Diwali Offer — Diyan Jalao, Recharge Paao</h1>
+        <p class="lead">Invite 5 friends + click offer — phir pao instant recharge</p>
+      </div>
+    </header>
+
+    <!-- Stage 1 -->
+    <section id="stage-1" class="card">
+      <label for="mobile">Apna mobile number daalein</label>
+      <input id="mobile" type="tel" inputmode="tel" placeholder="Enter 10-digit mobile number" maxlength="15" />
+      <div style="margin-top:12px; display:flex; gap:10px; align-items:center">
+        <button id="continueBtn" class="btn">Continue</button>
+        <button id="demoFill" class="btn secondary">Demo</button>
+      </div>
+    </section>
+
+    <!-- Stage 2 -->
+    <section id="stage-2" class="card hidden">
+      <h3 style="margin:0 0 8px 0">Task: Do ye complete karein</h3>
+      <div class="tasks">
+        <div class="task-row" id="inviteTask">
+          <div style="display:flex; gap:12px; align-items:center">
+            <div class="badge">1</div>
+            <div>
+              <strong>Invite 5 friends</strong><br><small class="small">Share your referral link. Jab 5 friends accept karenge tab complete.</small>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center">
+            <div id="inviteCount" style="font-weight:800">0/5</div>
+            <button id="shareBtn" class="btn secondary">Share Link</button>
+            <button id="copyBtn" class="btn">Copy Link</button>
+          </div>
+        </div>
+
+        <div class="task-row" id="adTask" style="flex-direction:column; align-items:stretch">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+            <div style="display:flex; gap:12px; align-items:center">
+              <div class="badge">2</div>
+              <div>
+                <strong>Open offer & click</strong><br><small class="small">Offer par click karna zaroori hai — pehle overlay se click karein.</small>
+              </div>
+            </div>
+            <div id="adStatus" style="font-weight:800">Not clicked</div>
+          </div>
+
+          <!-- AD area -->
+          <div id="adWrap">
+            <!-- PLACE FOR THIRD-PARTY AD SCRIPT -->
+            <div id="adSlot">
+              <!-- Insert ad script below -->
+              <script type="text/javascript">
+              	atOptions = {
+              		'key' : 'c3865a360d72188222c91c757c4ecdce',
+              		'format' : 'iframe',
+              		'height' : 90,
+              		'width' : 728,
+              		'params' : {}
+              	};
+              </script>
+              <script type="text/javascript" src="//www.highperformanceformat.com/c3865a360d72188222c91c757c4ecdce/invoke.js"></script>
+            </div>
+
+            <!-- Overlay button that user clicks to "open" the ad (this click we capture) -->
+            <div id="adOverlay" class="adOverlay" title="Click to open offer">
+              <button id="openAdBtn" class="openBtn">Open Offer — Click Here</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:10px"><small class="small">Note: Pehle overlay click karne se click counted hoga. Fir iframe ke andar bhi interact kar sakte ho.</small></div>
+    </section>
+
+    <!-- Stage 3 -->
+    <section id="stage-3" class="card hidden">
+      <h3>Congratulations! Tasks complete</h3>
+      <p class="small">Ab aapko recharge ka option dikh raha hai.</p>
+      <div style="display:flex; gap:12px; align-items:center; margin-top:8px">
+        <button id="rechargeBtn" class="btn">Recharge Now</button>
+        <div id="rechargeMsg" class="success hidden">Recharge successful ✅</div>
+      </div>
+    </section>
+
+    <footer style="margin-top:12px" class="small">Made with ❤️ — Diwali Demo. Server-side tracking: Realtime DB (Firebase).</footer>
+  </div>
+
+  <script>
+  /**********************
+    Firebase init
+  ***********************/
+  const firebaseConfig = {
+    apiKey: "AIzaSyChKHJnq1hbFN-63uvm3zV-ihNd6UOoqzw",
+    authDomain: "freerecharge-e10e5.firebaseapp.com",
+    databaseURL: "https://freerecharge-e10e5-default-rtdb.firebaseio.com",
+    projectId: "freerecharge-e10e5",
+    storageBucket: "freerecharge-e10e5.firebasestorage.app",
+    messagingSenderId: "152498311003",
+    appId: "1:152498311003:web:dee4803408719e22c3d47e",
+    measurementId: "G-C4J2MXVDLY"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  /**********************
+    Helpers & UI refs
+  ***********************/
+  const $ = id => document.getElementById(id);
+  const stage1 = $('stage-1'), stage2 = $('stage-2'), stage3 = $('stage-3');
+  const mobileInput = $('mobile'), continueBtn = $('continueBtn'), demoFill = $('demoFill');
+  const shareBtn = $('shareBtn'), copyBtn = $('copyBtn'), inviteCountEl = $('inviteCount');
+  const adStatus = $('adStatus'), adOverlay = $('adOverlay'), openAdBtn = $('openAdBtn');
+  const rechargeBtn = $('rechargeBtn'), rechargeMsg = $('rechargeMsg');
+
+  let user = null;
+  function loadUser(){ try{ return JSON.parse(localStorage.getItem('diwali_user')) }catch(e){ return null } }
+  function saveUser(u){ localStorage.setItem('diwali_user', JSON.stringify(u)) }
+  function genRef(mobile){ return 'ref_'+mobile+'_'+Math.random().toString(36).slice(2,9) }
+
+  /**********************
+    UI sparkle generator
+  ***********************/
+  function makeSparks(){
+    const container = document.getElementById('sparks');
+    for(let i=0;i<8;i++){
+      const s = document.createElement('div');
+      s.className = 'spark';
+      // random positions within container
+      s.style.left = (Math.random()*100)+'%';
+      s.style.top = (Math.random()*100)+'%';
+      s.style.animationDelay = (Math.random()*2)+'s';
+      s.style.width = (6 + Math.random()*8) + 'px';
+      s.style.height = s.style.width;
+      s.style.opacity = 0.9 - Math.random()*0.4;
+      container.appendChild(s);
+    }
+  }
+  makeSparks();
+
+  /**********************
+    Firebase real-time refresh
+  ***********************/
+  function refreshCountsRealtime(){
+    if(!user) return;
+    db.ref('users/'+user.ref).on('value', snap=>{
+      const data = snap.val() || {};
+      inviteCountEl.textContent = ((data.invites||0)) + '/5';
+      adStatus.textContent = data.adClicked ? 'Clicked' : 'Not clicked';
+      if((data.invites||0) >= 5 && data.adClicked){
+        stage3.classList.remove('hidden');
+      } else {
+        stage3.classList.add('hidden');
+      }
+    });
+  }
+
+  /**********************
+    Continue / signup
+  ***********************/
+  continueBtn.addEventListener('click', ()=>{
+    const val = mobileInput.value.trim();
+    if(!/^\d{10,15}$/.test(val)){ alert('Valid 10-digit mobile number daalein'); return; }
+    const ref = genRef(val);
+    user = { mobile: val, ref };
+    saveUser(user);
+    // init in Firebase
+    db.ref('users/'+ref).set({ mobile: val, ref: ref, invites: 0, adClicked: false });
+    stage1.classList.add('hidden');
+    stage2.classList.remove('hidden');
+    refreshCountsRealtime();
+  });
+  demoFill.addEventListener('click', ()=> mobileInput.value = '9876543210');
+
+  /**********************
+    Referral handling for visitors
+    (when someone opens ?ref=...)
+  ***********************/
+  function readUrlReferral(){
+    const params = new URLSearchParams(location.search);
+    const ref = params.get('ref');
+    if(ref){
+      setTimeout(()=>{
+        const accept = confirm("Aapko invite kiya gaya hai. Accept karna chahte ho?");
+        if(accept){
+          const mobile = prompt("Apna mobile number daalein:");
+          if(mobile && mobile.trim().length>=7){
+            // increment inviter's invites count atomically
+            db.ref('users/'+ref+'/invites').transaction(count => (count||0)+1);
+            alert('Invite accepted! Dhanyavaad.');
+          } else {
+            alert('Valid number nahi mila — invite accept nahi hua.');
+          }
+        }
+      }, 450);
+    }
+  }
+  readUrlReferral();
+
+  /**********************
+    Share / Copy link
+  ***********************/
+  function getReferralLink(ref){ return location.origin + location.pathname + '?ref=' + encodeURIComponent(ref) }
+  copyBtn.addEventListener('click', ()=>{
+    if(!user){ alert('Pehle number daalein'); return }
+    const link = getReferralLink(user.ref);
+    navigator.clipboard?.writeText(link).then(()=> alert('Referral link copy ho gaya!')).catch(()=> prompt('Copy this link:', link));
+  });
+  shareBtn.addEventListener('click', ()=>{
+    if(!user){ alert('Pehle number daalein'); return }
+    const link = getReferralLink(user.ref);
+    if(navigator.share){ navigator.share({ title:'Diwali Offer', text:'Join and get recharge!', url:link }).catch(()=>{}); }
+    else prompt('Share this link:', link);
+  });
+
+  /**********************
+    Ad overlay click logic:
+    - Counts the click (writes adClicked=true)
+    - Removes overlay so iframe can be interacted with normally
+    - Opens a new tab to the offer (helps ad tracking)
+  ***********************/
+  openAdBtn.addEventListener('click', ()=>{
+    if(!user){ alert('Pehle number daalein'); return }
+    // update DB
+    db.ref('users/'+user.ref + '/adClicked').set(true).then(()=>{
+      // remove overlay so iframe is clickable afterwards
+      adOverlay.classList.add('hidden');
+      adStatus.textContent = 'Clicked';
+      // open a new tab with the ad provider root — this helps simulate a real click
+      // NOTE: change this to the real landing URL if ad-network provides it
+      window.open('https://example.com/?utm_source=diwali_offer', '_blank');
+    }).catch(err=>{
+      console.error(err);
+      alert('Kuch error hua, try again.');
+    });
+  });
+
+  /**********************
+    Recharge
+  ***********************/
+  rechargeBtn.addEventListener('click', ()=>{
+    if(!user){ alert('Pehle number daalein'); return }
+    // demo success
+    rechargeMsg.classList.remove('hidden');
+    setTimeout(()=> alert('Recharge successful for ' + user.mobile + ' ✅ (Demo)'), 350);
+  });
+
+  /**********************
+    Init on load: restore user if exists
+  ***********************/
+  (function init(){
+    user = loadUser();
+    if(user){
+      stage1.classList.add('hidden');
+      stage2.classList.remove('hidden');
+      refreshCountsRealtime();
+    }
+  })();
+
+  /**********************
+    Extra: make sure adOverlay hides if DB already shows adClicked
+  ***********************/
+  function checkAdOverlayState(){
+    if(!user) return;
+    db.ref('users/'+user.ref+'/adClicked').once('value').then(snap=>{
+      if(snap.val()){
+        adOverlay.classList.add('hidden');
+        adStatus.textContent = 'Clicked';
+      } else {
+        adOverlay.classList.remove('hidden');
+        adStatus.textContent = 'Not clicked';
+      }
+    }).catch(()=>{});
+  }
+  // update when user present
+  setInterval(()=>{ if(user) checkAdOverlayState(); }, 1500);
+
+  </script>
+</body>
+</html>
